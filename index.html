@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تحكّم في حياتك</title>
+<style>
+  :root {
+    --bg: #f4f6fb; --card: #ffffff; --text: #1d2433; --muted: #6b7488;
+    --border: #e2e6f0; --accent: #4f46e5; --accent-soft: #eef0ff;
+    --ok: #16a34a; --danger: #dc2626; --shadow: 0 2px 10px rgba(20,30,60,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1320; --card: #181d2e; --text: #e8ebf5; --muted: #8f98b0;
+      --border: #272e45; --accent: #818cf8; --accent-soft: #232a4a;
+      --ok: #4ade80; --danger: #f87171; --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 24px 16px 60px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 26px; }
+  .sub { color: var(--muted); font-size: 14px; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+  button, input {
+    font: inherit; color: inherit;
+  }
+  button {
+    border: 1px solid var(--border); background: var(--card); padding: 8px 14px;
+    border-radius: 10px; cursor: pointer; transition: .15s;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { opacity: .9; color: #fff; }
+  input[type=text] {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 9px 12px; width: 100%; outline: none;
+  }
+  input[type=text]:focus { border-color: var(--accent); }
+  .add-section { display: flex; gap: 8px; margin-bottom: 22px; background: var(--card); padding: 14px; border-radius: 14px; border: 1px solid var(--border); box-shadow: var(--shadow); }
+  .add-section input { flex: 1; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; align-items: start; }
+  .section { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; box-shadow: var(--shadow); }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .sec-title { font-size: 18px; font-weight: 700; margin: 0; word-break: break-word; }
+  .icon-btn { border: none; background: transparent; padding: 4px 7px; border-radius: 8px; color: var(--muted); font-size: 15px; }
+  .icon-btn:hover { background: var(--accent-soft); color: var(--accent); }
+  .icon-btn.del:hover { color: var(--danger); background: transparent; }
+  .progress { height: 6px; background: var(--accent-soft); border-radius: 99px; overflow: hidden; margin: 8px 0 4px; }
+  .progress > i { display: block; height: 100%; background: var(--ok); width: 0; transition: width .3s; }
+  .count { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .task { display: flex; align-items: center; gap: 8px; padding: 8px 4px; border-top: 1px solid var(--border); }
+  .task input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--ok); flex-shrink: 0; cursor: pointer; }
+  .task .name { flex: 1; word-break: break-word; }
+  .task.done .name .nm { text-decoration: line-through; color: var(--muted); }
+  .open {
+    text-decoration: none; font-size: 13px; padding: 4px 10px; border-radius: 8px;
+    background: var(--accent-soft); color: var(--accent); white-space: nowrap; flex-shrink: 0;
+  }
+  .open:hover { background: var(--accent); color: #fff; }
+  .nolink { font-size: 12px; color: var(--muted); }
+  .add-task { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
+  .empty { text-align: center; color: var(--muted); padding: 50px 10px; background: var(--card); border: 1px dashed var(--border); border-radius: 16px; }
+  .hint { font-size: 12px; color: var(--muted); }
+  .log-btn { width: 100%; margin-bottom: 10px; background: var(--accent-soft); border-color: transparent; color: var(--accent); font-size: 14px; }
+  .overlay { position: fixed; inset: 0; background: rgba(5,8,20,.6); display: flex; align-items: flex-start; justify-content: center; padding: 24px 12px; overflow-y: auto; z-index: 50; }
+  .modal { background: var(--card); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 620px; padding: 18px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .modal-head h3 { margin: 0; font-size: 18px; }
+  .log-form { display: grid; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+  .log-form label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  .log-form input[type=date], .log-form textarea {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px;
+    width: 100%; outline: none; font: inherit; color: var(--text); color-scheme: light dark;
+  }
+  .log-form textarea { resize: vertical; }
+  .log-form input:focus, .log-form textarea:focus { border-color: var(--accent); }
+  .status { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .status .radio { display: flex; flex-direction: row; align-items: center; gap: 6px; color: var(--text); font-size: 14px; }
+  .status input[type=text] { flex: 1; min-width: 140px; width: auto; }
+  .status input[type=text]:disabled { opacity: .45; }
+  .log-form .row { display: flex; gap: 8px; }
+  .log-entry { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: var(--bg); }
+  .log-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .log-date { font-size: 12px; color: var(--muted); }
+  .log-ep { font-weight: 700; margin: 4px 0; word-break: break-word; }
+  .badge { display: inline-block; font-size: 13px; padding: 2px 10px; border-radius: 99px; }
+  .badge.done { background: rgba(22,163,74,.15); color: var(--ok); }
+  .badge.stopped { background: rgba(234,179,8,.18); color: #ca8a04; }
+  @media (prefers-color-scheme: dark) { .badge.stopped { color: #facc15; } }
+  .log-notes { margin-top: 8px; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+  .color-pick { width: 26px; height: 26px; padding: 0; border: 1px solid var(--border); border-radius: 8px; background: none; cursor: pointer; vertical-align: middle; flex-shrink: 0; }
+  .color-pick::-webkit-color-swatch-wrapper { padding: 2px; }
+  .color-pick::-webkit-color-swatch { border: none; border-radius: 6px; }
+  .color-pick::-moz-color-swatch { border: none; border-radius: 6px; }
+  .sec-head > div { display: flex; align-items: center; gap: 2px; }
+  .sched-btn { display: inline-block; border: none; background: transparent; padding: 0; margin-top: 2px; font-size: 12px; color: var(--muted); cursor: pointer; }
+  .sched-btn:hover { color: var(--accent); background: transparent; border: none; }
+  .day-btn { font-size: 14px; text-align: start; }
+  .day-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+  .day-opt { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; background: var(--bg); }
+  .day-opt input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .day-opt.daily { background: var(--accent-soft); }
+  .today { margin-bottom: 22px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; box-shadow: var(--shadow); }
+  .today-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px; margin-bottom: 8px; }
+  .today-head h2 { margin: 0; font-size: 19px; }
+  .today-sub { font-size: 13px; color: var(--muted); }
+  .today-item { display: flex; align-items: center; gap: 8px; padding: 8px 6px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .today-item input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--ok); cursor: pointer; flex-shrink: 0; }
+  .today-item.done .t-name { text-decoration: line-through; color: var(--muted); }
+  .t-wrap { flex: 1; min-width: 140px; }
+  .t-sec { font-size: 12px; color: var(--muted); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; background: var(--accent); }
+  .dlg-field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .btn-danger:hover { opacity: .9; color: #fff; border-color: var(--danger); }
+  .meta { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+  .ov-input { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; width: 100%; outline: none; font: inherit; color: var(--text); color-scheme: light dark; }
+  .ov-input:focus { border-color: var(--accent); }
+  textarea.ov-input { resize: vertical; }
+  .ov-sum { background: var(--accent-soft); color: var(--accent); border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; font-weight: 600; }
+  .ov-row { display: grid; grid-template-columns: auto 1fr 110px auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .ov-idx { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .ov-add { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .ov-add .ov-input { width: 80px; }
+  .note-add { width: 100%; margin-top: 10px; background: var(--accent-soft); border-color: transparent; color: var(--accent); font-size: 14px; }
+  .notes-box { margin-top: 10px; border-top: 1px dashed var(--border); padding-top: 8px; }
+  .notes-box summary { cursor: pointer; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .note-item { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; background: var(--bg); }
+  .note-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .note-date { font-size: 12px; color: var(--muted); }
+  .note-badge { font-size: 12px; background: var(--accent-soft); color: var(--accent); padding: 1px 8px; border-radius: 99px; }
+  .note-actions { margin-inline-start: auto; display: flex; }
+  .note-text { margin-top: 4px; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+  .t-name.note-text { margin-top: 0; font-size: inherit; }
+  .note-cat { font-size: 12px; border: 1px solid var(--border); color: var(--muted); padding: 1px 8px; border-radius: 99px; }
+  .note-link { display: inline-block; margin-top: 6px; }
+  .note-filter { display: block; margin-bottom: 8px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
+  .overdue { border-inline-start: 4px solid var(--danger); }
+  .overdue .today-head h2 { color: var(--danger); }
+  .miss { font-size: 12px; color: var(--danger); }
+  .mini { padding: 4px 10px; font-size: 13px; border-radius: 8px; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>🎯 تحكّم في حياتك</h1>
+      <div class="sub" id="summary"></div>
+    </div>
+    <div class="toolbar">
+      <button id="exportBtn">⬇ تصدير نسخة احتياطية</button>
+      <button id="importBtn">⬆ استيراد</button>
+      <input type="file" id="importFile" accept="application/json" hidden>
+    </div>
+  </header>
+
+  <div id="today" class="today"></div>
+  <div id="reminders" class="today"></div>
+  <div id="overdueTasks" class="today overdue"></div>
+  <div id="overdueRem" class="today overdue"></div>
+
+  <form class="add-section" id="sectionForm">
+    <input type="text" id="sectionName" placeholder="اسم القسم الجديد (مثال: Udemy، Coursera، يوتيوب...)" required>
+    <button class="primary" type="submit">+ إضافة قسم</button>
+  </form>
+
+  <div class="grid" id="grid"></div>
+</div>
+
+<script>
+(function () {
+  var KEY = "courses-dashboard-v1";
+  var data = load();
+
+  function load() {
+    try {
+      var d = JSON.parse(localStorage.getItem(KEY));
+      if (d && Array.isArray(d.sections)) return d;
+    } catch (e) {}
+    return { sections: [] };
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+  }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+  function normalizeLink(raw) {
+    var s = (raw || "").trim().replace(/^["']+|["']+$/g, "");
+    if (!s) return "";
+    if (/^(https?|file|ftp|mailto):/i.test(s)) return s;
+    if (/^[a-zA-Z]:[\\\/]/.test(s)) return "file:///" + encodeURI(s.replace(/\\/g, "/"));
+    if (/^\\\\/.test(s)) return "file:" + encodeURI(s.replace(/\\/g, "/"));
+    if (/^\//.test(s)) return "file://" + encodeURI(s);
+    return "https://" + s;
+  }
+  function linkKind(url) {
+    return /^file:/i.test(url) ? "📁 فتح" : "🔗 فتح";
+  }
+
+  function el(tag, attrs, children) {
+    var n = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === "text") n.textContent = attrs[k];
+      else if (k === "class") n.className = attrs[k];
+      else if (k.indexOf("on") === 0) n.addEventListener(k.slice(2), attrs[k]);
+      else n.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) { n.appendChild(c); });
+    return n;
+  }
+
+  function overviewLabel(t) {
+    var mods = (t.overview && t.overview.modules) || [];
+    if (!mods.length) return "📋 نظرة عامة";
+    var eps = mods.reduce(function (s, m) { return s + (m.episodes || 0); }, 0);
+    return "📋 نظرة عامة · " + mods.length + " موديول · " + eps + " حلقة";
+  }
+
+  function openOverview(t) {
+    t.overview = t.overview || { modules: [], notes: "" };
+    var o = t.overview;
+    o.modules = o.modules || [];
+
+    var ov = document.createElement("div");
+    ov.className = "overlay";
+    ov.innerHTML =
+      '<div class="modal">' +
+        '<div class="modal-head"><h3></h3><button type="button" class="icon-btn" id="ovClose" title="إغلاق">✕</button></div>' +
+        '<div class="ov-sum" id="ovSum"></div>' +
+        '<div id="ovMods"></div>' +
+        '<div class="ov-add"><span>إضافة موديولات، العدد:</span><input type="number" class="ov-input" id="ovBulk" min="1" max="100" value="1"><button type="button" id="ovAdd">+ إضافة</button></div>' +
+        '<label class="dlg-field" style="margin-top:14px">الملاحظات<textarea class="ov-input" id="ovNotes" rows="4" placeholder="ملاحظات عن الكورس"></textarea></label>' +
+      '</div>';
+    document.body.appendChild(ov);
+    ov.querySelector("h3").textContent = "نظرة عامة: " + t.name;
+
+    var sum = ov.querySelector("#ovSum"), modsBox = ov.querySelector("#ovMods"),
+        bulk = ov.querySelector("#ovBulk"), notes = ov.querySelector("#ovNotes");
+
+    function updateSum() {
+      var eps = o.modules.reduce(function (s, m) { return s + (m.episodes || 0); }, 0);
+      sum.textContent = "📦 " + o.modules.length + " موديول  ·  🎧 " + eps + " حلقة";
+    }
+
+    function renderMods() {
+      modsBox.innerHTML = "";
+      if (!o.modules.length) modsBox.appendChild(el("div", { class: "hint", text: "لم تُضف موديولات بعد." }));
+      o.modules.forEach(function (m, i) {
+        var name = el("input", { type: "text", class: "ov-input", placeholder: "اسم الموديول (اختياري)" });
+        name.value = m.name || "";
+        name.addEventListener("input", function () { m.name = name.value; save(); });
+        var eps = el("input", { type: "number", class: "ov-input", min: "0", placeholder: "عدد الحلقات" });
+        eps.value = m.episodes ? m.episodes : "";
+        eps.addEventListener("input", function () {
+          m.episodes = Math.max(0, parseInt(eps.value, 10) || 0);
+          save(); updateSum();
+        });
+        var del = el("button", { class: "icon-btn del", type: "button", title: "حذف الموديول", text: "✕", onclick: function () {
+          o.modules = o.modules.filter(function (x) { return x.id !== m.id; });
+          save(); renderMods(); updateSum();
+        } });
+        modsBox.appendChild(el("div", { class: "ov-row" }, [
+          el("span", { class: "ov-idx", text: "موديول " + (i + 1) }), name, eps, del
+        ]));
+      });
+    }
+
+    ov.querySelector("#ovAdd").addEventListener("click", function () {
+      var n = Math.min(100, Math.max(1, parseInt(bulk.value, 10) || 1));
+      for (var i = 0; i < n; i++) o.modules.push({ id: uid(), name: "", episodes: 0 });
+      bulk.value = 1;
+      save(); renderMods(); updateSum();
+      var nums = modsBox.querySelectorAll('input[type="number"]');
+      if (nums.length) nums[nums.length - n].focus();
+    });
+
+    notes.value = o.notes || "";
+    notes.addEventListener("input", function () { o.notes = notes.value; save(); });
+
+    function close() {
+      document.removeEventListener("keydown", onKey);
+      ov.remove();
+      render();
+    }
+    function onKey(e) { if (e.key === "Escape") close(); }
+    document.addEventListener("keydown", onKey);
+    ov.querySelector("#ovClose").addEventListener("click", close);
+    ov.addEventListener("mousedown", function (e) { if (e.target === ov) close(); });
+
+    renderMods();
+    updateSum();
+  }
+
+  function allCategories() {
+    var out = [];
+    data.sections.forEach(function (sec) {
+      (sec.notes || []).forEach(function (n) {
+        if (n.category && out.indexOf(n.category) < 0) out.push(n.category);
+      });
+    });
+    return out;
+  }
+
+  function noteLink(n) {
+    if (!n.link) return document.createDocumentFragment();
+    return el("a", { class: "open", href: n.link, target: "_blank", rel: "noopener noreferrer", text: linkKind(n.link) });
+  }
+
+  function ymd(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function hasSched(t) {
+    return t.days === "daily" || (Array.isArray(t.days) && t.days.length > 0);
+  }
+  function isDoneOn(t, ds) {
+    return t.doneToday === ds || (t.doneDates || []).indexOf(ds) > -1;
+  }
+  function setDoneOn(t, ds, on) {
+    t.doneDates = (t.doneDates || []).filter(function (x) { return x !== ds; });
+    if (on) t.doneDates.push(ds);
+    if (t.doneToday === ds) t.doneToday = null;
+  }
+  function migrate() {
+    data.sections.forEach(function (sec) {
+      (sec.tasks || []).forEach(function (t) {
+        if (hasSched(t) && !t.schedFrom) t.schedFrom = todayStr();
+      });
+    });
+  }
+  function dayLabel(s) {
+    try {
+      return new Date(s + "T00:00:00").toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" });
+    } catch (e) { return s; }
+  }
+
+  function missedDates(t) {
+    if (!hasSched(t) || !t.schedFrom) return [];
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var floor = new Date(today); floor.setDate(floor.getDate() - 60);
+    var d = new Date(t.schedFrom + "T00:00:00");
+    if (isNaN(d.getTime())) return [];
+    if (d < floor) d = floor;
+    var out = [];
+    while (d < today) {
+      var s = ymd(d);
+      var scheduled = t.days === "daily" || t.days.indexOf(d.getDay()) > -1;
+      if (scheduled && !isDoneOn(t, s) && (!t.clearedUntil || s > t.clearedUntil)) out.push(s);
+      d.setDate(d.getDate() + 1);
+    }
+    return out;
+  }
+
+  function renderOverdue() {
+    var ts = todayStr();
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
+
+    // المهام المتأخرة
+    var tBox = document.getElementById("overdueTasks");
+    tBox.innerHTML = "";
+    var tItems = [];
+    data.sections.forEach(function (sec) {
+      (sec.tasks || []).forEach(function (t) {
+        if (t.done) return;
+        var missed = missedDates(t);
+        if (missed.length) tItems.push({ sec: sec, t: t, missed: missed });
+      });
+    });
+    tItems.sort(function (a, b) { return a.missed[0] < b.missed[0] ? -1 : 1; });
+    tBox.appendChild(el("div", { class: "today-head" }, [
+      el("h2", { text: "⏰ المهام المتأخرة" }),
+      el("span", { class: "today-sub", text: tItems.length ? tItems.length + " مهمة" : "" })
+    ]));
+    if (!tItems.length) {
+      tBox.appendChild(el("div", { class: "hint", text: "لا توجد مهام متأخرة." }));
+    }
+    tItems.forEach(function (it) {
+      var t = it.t;
+      var shownDays = it.missed.slice(-3).map(dayLabel).join("، ");
+      var extra = it.missed.length > 3 ? " (و" + (it.missed.length - 3) + " قبلهم)" : "";
+      var dot = el("span", { class: "dot" });
+      if (t.color) dot.style.background = t.color;
+      var row = el("div", { class: "today-item" }, [
+        dot,
+        el("div", { class: "t-wrap" }, [
+          el("div", { class: "t-name", text: t.name }),
+          el("div", { class: "t-sec", text: it.sec.name + " · " + schedLabel(t.days) }),
+          el("div", { class: "miss", text: "فاتتك: " + shownDays + extra })
+        ])
+      ]);
+      if (t.link) row.appendChild(el("a", { class: "open", href: t.link, target: "_blank", rel: "noopener noreferrer", text: linkKind(t.link) }));
+      row.appendChild(el("button", { class: "mini", type: "button", title: "إزالة من المتأخرة", text: "✔ تم", onclick: function () {
+        t.clearedUntil = ymd(yesterday);
+        save(); render();
+      } }));
+      tBox.appendChild(row);
+    });
+
+    // التذكيرات المتأخرة
+    var rBox = document.getElementById("overdueRem");
+    rBox.innerHTML = "";
+    var rItems = [];
+    data.sections.forEach(function (sec) {
+      (sec.notes || []).forEach(function (n) {
+        if (n.remind === "date" && n.remindDate && n.remindDate < ts && n.doneOn !== n.remindDate) {
+          rItems.push({ sec: sec, n: n });
+        }
+      });
+    });
+    rItems.sort(function (a, b) { return a.n.remindDate < b.n.remindDate ? -1 : 1; });
+    rBox.appendChild(el("div", { class: "today-head" }, [
+      el("h2", { text: "⚠️ التذكيرات المتأخرة" }),
+      el("span", { class: "today-sub", text: rItems.length ? rItems.length + " تذكير" : "" })
+    ]));
+    if (!rItems.length) {
+      rBox.appendChild(el("div", { class: "hint", text: "لا توجد تذكيرات متأخرة." }));
+    }
+    rItems.forEach(function (it) {
+      var n = it.n;
+      var ago = Math.round((today - new Date(n.remindDate + "T00:00:00")) / 86400000);
+      var row = el("div", { class: "today-item" }, [
+        el("div", { class: "t-wrap" }, [
+          el("div", { class: "t-name note-text", text: n.text }),
+          el("div", { class: "t-sec", text: it.sec.name + (n.category ? " · 🏷 " + n.category : "") + " · ملاحظة " + shortDate(n.date) }),
+          el("div", { class: "miss", text: "كان موعده " + dayLabel(n.remindDate) + " (منذ " + ago + (ago === 1 ? " يوم)" : " يوم)") })
+        ]),
+        noteLink(n),
+        el("button", { class: "icon-btn", type: "button", title: "تعديل", text: "✏️", onclick: function () { openNote(it.sec, n); } }),
+        el("button", { class: "mini", type: "button", title: "إزالة من المتأخرة", text: "✔ تم", onclick: function () {
+          n.doneOn = n.remindDate;
+          save(); render();
+        } })
+      ]);
+      rBox.appendChild(row);
+    });
+  }
+
+  function shortDate(s) {
+    try {
+      return new Date(s + "T00:00:00").toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" });
+    } catch (e) { return s; }
+  }
+
+  function noteBadge(n) {
+    if (n.remind === "daily") return "🔔 تذكير يومي";
+    if (n.remind === "date" && n.remindDate) return "🔔 " + shortDate(n.remindDate);
+    return "";
+  }
+
+  function buildNotes(sec) {
+    var notes = (sec.notes || []).slice().sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return (b.ts || 0) - (a.ts || 0);
+    });
+    if (!notes.length) return null;
+
+    var det = el("details", { class: "notes-box" });
+    det.open = sec.notesOpen !== false;
+    det.addEventListener("toggle", function () {
+      if (sec.notesOpen !== det.open) { sec.notesOpen = det.open; save(); }
+    });
+    var cats = [];
+    notes.forEach(function (n) { if (n.category && cats.indexOf(n.category) < 0) cats.push(n.category); });
+    if (sec.noteFilter && cats.indexOf(sec.noteFilter) < 0) sec.noteFilter = "";
+    var shown = sec.noteFilter ? notes.filter(function (n) { return n.category === sec.noteFilter; }) : notes;
+    det.appendChild(el("summary", { text: "📝 الملاحظات (" + (shown.length === notes.length ? notes.length : shown.length + " من " + notes.length) + ")" }));
+    if (cats.length > 1) {
+      var sel = el("select", { class: "note-filter" });
+      sel.appendChild(el("option", { value: "", text: "كل التصنيفات" }));
+      cats.forEach(function (c) { sel.appendChild(el("option", { value: c, text: c })); });
+      sel.value = sec.noteFilter || "";
+      sel.addEventListener("change", function () { sec.noteFilter = sel.value; save(); render(); });
+      det.appendChild(sel);
+    }
+
+    shown.forEach(function (n) {
+      var top =el("div", { class: "note-top" }, [el("span", { class: "note-date", text: shortDate(n.date) })]);
+      if (n.category) top.appendChild(el("span", { class: "note-cat", text: "🏷 " + n.category }));
+      var badge = noteBadge(n);
+      if (badge) top.appendChild(el("span", { class: "note-badge", text: badge }));
+      top.appendChild(el("div", { class: "note-actions" }, [
+        el("button", { class: "icon-btn", type: "button", title: "تعديل", text: "✏️", onclick: function () { openNote(sec, n); } }),
+        el("button", { class: "icon-btn del", type: "button", title: "حذف", text: "✕", onclick: function () {
+          openDialog({
+            title: "حذف الملاحظة",
+            message: "حذف هذه الملاحظة؟",
+            okText: "حذف",
+            danger: true,
+            onOk: function () {
+              sec.notes = sec.notes.filter(function (x) { return x.id !== n.id; });
+              save(); render();
+            }
+          });
+        } })
+      ]));
+      var parts = [top, el("div", { class: "note-text", text: n.text })];
+      if (n.link) {
+        var a = noteLink(n);
+        a.className = "open note-link";
+        parts.push(a);
+      }
+      det.appendChild(el("div", { class: "note-item" }, parts));
+    });
+    return det;
+  }
+
+  function openNote(sec, note) {
+    var ov = document.createElement("div");
+    ov.className = "overlay";
+    ov.innerHTML =
+      '<form class="modal" style="max-width:480px">' +
+        '<div class="modal-head"><h3></h3><button type="button" class="icon-btn" id="nClose" title="إغلاق">✕</button></div>' +
+        '<label class="dlg-field">تاريخ الملاحظة<input type="date" class="ov-input" id="nDate" required></label>' +
+        '<label class="dlg-field">تصنيف الملاحظة<input type="text" class="ov-input" id="nCat" list="noteCats" placeholder="مثال: أفكار، مهم، مراجعة" autocomplete="off"><datalist id="noteCats"></datalist></label>' +
+        '<label class="dlg-field">الملاحظة<textarea class="ov-input" id="nText" rows="4" required placeholder="اكتب ملاحظتك"></textarea></label>' +
+        '<label class="dlg-field">رابط الملاحظة (اختياري)<input type="text" class="ov-input" id="nLink" placeholder="موقع، أو مسار ملف/فولدر مثل C:\\Docs\\notes.docx" autocomplete="off"></label>' +
+        '<div class="dlg-field">موعد التذكير' +
+          '<div class="status">' +
+            '<label class="radio"><input type="radio" name="nRem" value="none"> بدون تذكير</label>' +
+            '<label class="radio"><input type="radio" name="nRem" value="daily"> يومي</label>' +
+            '<label class="radio"><input type="radio" name="nRem" value="date"> تاريخ معين</label>' +
+            '<input type="date" class="ov-input" id="nRemDate" style="width:auto;flex:1;min-width:150px" disabled>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;margin-top:6px"><button class="primary" type="submit" id="nSave"></button><button type="button" id="nCancel">إلغاء</button></div>' +
+      '</form>';
+    document.body.appendChild(ov);
+
+    ov.querySelector("h3").textContent = note ? "تعديل الملاحظة" : "إضافة ملاحظة";
+    ov.querySelector("#nSave").textContent = note ? "حفظ" : "+ إضافة";
+
+    var fDate = ov.querySelector("#nDate"), fText = ov.querySelector("#nText"), fRem = ov.querySelector("#nRemDate");
+    fDate.value = note ? note.date : todayStr();
+    fText.value = note ? note.text : "";
+    var fCat = ov.querySelector("#nCat"), fLink = ov.querySelector("#nLink");
+    fCat.value = note && note.category ? note.category : "";
+    fLink.value = note ? (note.rawLink || note.link || "") : "";
+    var catList = ov.querySelector("#noteCats");
+    allCategories().forEach(function (c) {
+      var o = document.createElement("option");
+      o.value = c;
+      catList.appendChild(o);
+    });
+    fRem.value = note && note.remindDate ? note.remindDate : todayStr();
+    ov.querySelector('input[name="nRem"][value="' + (note && note.remind ? note.remind : "none") + '"]').checked = true;
+
+    function mode() { return ov.querySelector('input[name="nRem"]:checked').value; }
+    function sync() {
+      var isDate = mode() === "date";
+      fRem.disabled = !isDate;
+      fRem.required = isDate;
+    }
+    Array.prototype.forEach.call(ov.querySelectorAll('input[name="nRem"]'), function (r) { r.addEventListener("change", sync); });
+    sync();
+
+    function close() {
+      document.removeEventListener("keydown", onKey);
+      ov.remove();
+    }
+    function onKey(e) { if (e.key === "Escape") close(); }
+    document.addEventListener("keydown", onKey);
+    ov.querySelector("#nClose").addEventListener("click", close);
+    ov.querySelector("#nCancel").addEventListener("click", close);
+    ov.addEventListener("mousedown", function (e) { if (e.target === ov) close(); });
+
+    ov.querySelector("form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var text = fText.value.trim();
+      var m = mode();
+      if (!text) return;
+      if (m === "date" && !fRem.value) return;
+      var vals = {
+        date: fDate.value || todayStr(),
+        text: text,
+        remind: m,
+        remindDate: m === "date" ? fRem.value : "",
+        category: fCat.value.trim(),
+        rawLink: fLink.value.trim(),
+        link: normalizeLink(fLink.value)
+      };
+      if (note) {
+        if (note.remind !== vals.remind || note.remindDate !== vals.remindDate) note.doneOn = null;
+        Object.assign(note, vals);
+      } else {
+        sec.notes = sec.notes || [];
+        sec.notes.push(Object.assign({ id: uid(), ts: Date.now(), doneOn: null }, vals));
+      }
+      close();
+      save(); render();
+    });
+
+    fText.focus();
+  }
+
+  function renderReminders() {
+    var box = document.getElementById("reminders");
+    box.innerHTML = "";
+    var ts = todayStr();
+    var items = [], anyReminder = false;
+    data.sections.forEach(function (sec) {
+      (sec.notes || []).forEach(function (n) {
+        if (n.remind === "daily" || (n.remind === "date" && n.remindDate)) anyReminder = true;
+        if (n.remind === "daily" || (n.remind === "date" && n.remindDate === ts)) items.push({ sec: sec, n: n });
+      });
+    });
+    var doneCount = items.filter(function (i) { return i.n.doneOn === ts; }).length;
+
+    box.appendChild(el("div", { class: "today-head" }, [
+      el("h2", { text: "🔔 تذكيرات اليوم" }),
+      el("span", { class: "today-sub", text: items.length ? "تمت " + doneCount + " من " + items.length : "" })
+    ]));
+
+    if (!items.length) {
+      box.appendChild(el("div", { class: "hint", text: anyReminder
+        ? "لا توجد تذكيرات لليوم."
+        : "أضف ملاحظة بموعد تذكير من أي قسم لتظهر هنا في موعدها." }));
+      return;
+    }
+
+    items.forEach(function (it) {
+      var n = it.n;
+      var cb = el("input", { type: "checkbox", onchange: function () {
+        n.doneOn = cb.checked ? ts : null;
+        save(); render();
+      } });
+      cb.checked = n.doneOn === ts;
+      var row = el("div", { class: "today-item" + (cb.checked ? " done" : "") }, [
+        cb,
+        el("div", { class: "t-wrap" }, [
+          el("div", { class: "t-name note-text", text: n.text }),
+          el("div", { class: "t-sec", text: it.sec.name + (n.category ? " · 🏷 " + n.category : "") + " · ملاحظة " + shortDate(n.date) + " · " + (n.remind === "daily" ? "🔁 يومي" : "📅 تاريخ محدد") })
+        ]),
+        noteLink(n),
+        el("button", { class: "icon-btn", type: "button", title: "تعديل", text: "✏️", onclick: function () { openNote(it.sec, n); } })
+      ]);
+      box.appendChild(row);
+    });
+  }
+
+  function openDialog(opts) {
+    var ov = document.createElement("div");
+    ov.className = "overlay";
+    var form = document.createElement("form");
+    form.className = "modal";
+    form.style.maxWidth = "420px";
+
+    var h = document.createElement("h3");
+    h.textContent = opts.title;
+    h.style.margin = "0 0 12px";
+    form.appendChild(h);
+
+    if (opts.message) {
+      var p = document.createElement("p");
+      p.textContent = opts.message;
+      p.style.margin = "0 0 14px";
+      form.appendChild(p);
+    }
+
+    var inputs = [];
+    (opts.fields || []).forEach(function (f) {
+      var lab = document.createElement("label");
+      lab.className = "dlg-field";
+      lab.appendChild(document.createTextNode(f.label));
+      var inp = document.createElement("input");
+      inp.type = "text";
+      inp.value = f.value || "";
+      lab.appendChild(inp);
+      form.appendChild(lab);
+      inputs.push(inp);
+    });
+
+    var row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:8px;margin-top:6px";
+    var ok = document.createElement("button");
+    ok.type = "submit";
+    ok.className = opts.danger ? "btn-danger" : "primary";
+    ok.textContent = opts.okText || "حسنًا";
+    row.appendChild(ok);
+    if (!opts.hideCancel) {
+      var cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.textContent = "إلغاء";
+      cancel.addEventListener("click", close);
+      row.appendChild(cancel);
+    }
+    form.appendChild(row);
+    ov.appendChild(form);
+    document.body.appendChild(ov);
+
+    function close() {
+      document.removeEventListener("keydown", onKey, true);
+      ov.remove();
+    }
+    function onKey(e) {
+      if (e.key === "Escape") { e.stopPropagation(); close(); }
+    }
+    document.addEventListener("keydown", onKey, true);
+    ov.addEventListener("mousedown", function (e) { if (e.target === ov) close(); });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var values = inputs.map(function (i) { return i.value; });
+      close();
+      opts.onOk(values);
+    });
+
+    (inputs[0] || ok).focus();
+    if (inputs[0]) inputs[0].select();
+  }
+
+  var DAYS = { 6: "السبت", 0: "الأحد", 1: "الاثنين", 2: "الثلاثاء", 3: "الأربعاء", 4: "الخميس", 5: "الجمعة" };
+  var DAY_ORDER = [6, 0, 1, 2, 3, 4, 5];
+
+  function schedLabel(d) {
+    if (d === "daily") return "🔁 يومية";
+    if (Array.isArray(d) && d.length) {
+      return "📅 " + DAY_ORDER.filter(function (x) { return d.indexOf(x) > -1; }).map(function (x) { return DAYS[x]; }).join("، ");
+    }
+    return "📅 يوم المهمة";
+  }
+
+  function pickDays(current, onSave) {
+    var ov = document.createElement("div");
+    ov.className = "overlay";
+    ov.innerHTML =
+      '<div class="modal" role="dialog" style="max-width:420px">' +
+        '<div class="modal-head"><h3>📅 يوم المهمة</h3><button type="button" class="icon-btn" id="pdClose" title="إغلاق">✕</button></div>' +
+        '<label class="day-opt daily"><input type="checkbox" id="pdDaily"> يومية (كل يوم)</label>' +
+        '<div class="day-grid" id="pdDays"></div>' +
+        '<div style="display:flex;gap:8px;margin-top:14px"><button class="primary" id="pdSave" type="button">حفظ</button><button id="pdCancel" type="button">إلغاء</button></div>' +
+      '</div>';
+    document.body.appendChild(ov);
+
+    var dailyBox = ov.querySelector("#pdDaily");
+    var grid = ov.querySelector("#pdDays");
+    var boxes = [];
+    DAY_ORDER.forEach(function (d) {
+      var cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.value = d;
+      cb.checked = current === "daily" || (Array.isArray(current) && current.indexOf(d) > -1);
+      var lab = document.createElement("label");
+      lab.className = "day-opt";
+      lab.appendChild(cb);
+      lab.appendChild(document.createTextNode(" " + DAYS[d]));
+      grid.appendChild(lab);
+      boxes.push(cb);
+    });
+    function syncDaily() {
+      boxes.forEach(function (b) {
+        if (dailyBox.checked) b.checked = true;
+        b.disabled = dailyBox.checked;
+      });
+    }
+    dailyBox.checked = current === "daily";
+    dailyBox.addEventListener("change", function () {
+      if (!dailyBox.checked) boxes.forEach(function (b) { b.checked = false; });
+      syncDaily();
+    });
+    syncDaily();
+
+    function close() {
+      document.removeEventListener("keydown", onKey);
+      ov.remove();
+    }
+    function onKey(e) { if (e.key === "Escape") close(); }
+    document.addEventListener("keydown", onKey);
+    ov.querySelector("#pdClose").addEventListener("click", close);
+    ov.querySelector("#pdCancel").addEventListener("click", close);
+    ov.addEventListener("mousedown", function (e) { if (e.target === ov) close(); });
+    ov.querySelector("#pdSave").addEventListener("click", function () {
+      var value = null;
+      if (dailyBox.checked) value = "daily";
+      else {
+        var picked = boxes.filter(function (b) { return b.checked; }).map(function (b) { return Number(b.value); });
+        if (picked.length) value = picked;
+      }
+      close();
+      onSave(value);
+    });
+  }
+
+  function renderToday() {
+    var box = document.getElementById("today");
+    box.innerHTML = "";
+    var ts = todayStr();
+    var dow = new Date().getDay();
+    var items = [], anyScheduled = false;
+    data.sections.forEach(function (sec) {
+      sec.tasks.forEach(function (t) {
+        if (t.days === "daily" || (Array.isArray(t.days) && t.days.length)) anyScheduled = true;
+        if (t.done) return;
+        if (t.days === "daily" || (Array.isArray(t.days) && t.days.indexOf(dow) > -1)) items.push({ sec: sec, t: t });
+      });
+    });
+    var doneCount = items.filter(function (i) { return isDoneOn(i.t, ts); }).length;
+
+    box.appendChild(el("div", { class: "today-head" }, [
+      el("h2", { text: "🗓 مهامك اليوم" }),
+      el("span", { class: "today-sub", text: prettyDate(ts) + (items.length ? " · تمت " + doneCount + " من " + items.length : "") })
+    ]));
+
+    if (!items.length) {
+      box.appendChild(el("div", { class: "hint", text: anyScheduled
+        ? "لا توجد مهام مجدولة لليوم."
+        : "حدّد يوم المهمة من الزر الصغير تحت اسم كل مهمة لتظهر هنا في أيامها." }));
+      return;
+    }
+
+    items.forEach(function (it) {
+      var t = it.t;
+      var cb = el("input", { type: "checkbox", onchange: function () {
+        setDoneOn(t, ts, cb.checked);
+        save(); render();
+      } });
+      cb.checked = isDoneOn(t, ts);
+      var dot = el("span", { class: "dot" });
+      if (t.color) dot.style.background = t.color;
+      var row = el("div", { class: "today-item" + (cb.checked ? " done" : "") }, [
+        cb, dot,
+        el("div", { class: "t-wrap" }, [
+          el("div", { class: "t-name", text: t.name }),
+          el("div", { class: "t-sec", text: it.sec.name + " · " + schedLabel(t.days) })
+        ])
+      ]);
+      if (t.link) row.appendChild(el("a", { class: "open", href: t.link, target: "_blank", rel: "noopener noreferrer", text: linkKind(t.link) }));
+      row.appendChild(el("button", { class: "icon-btn", type: "button", title: "سجل الإنجاز", text: "📖" + ((t.log || []).length ? " " + t.log.length : ""), onclick: function () { openLog(t); } }));
+      box.appendChild(row);
+    });
+  }
+
+  function colorInput(obj, onLive) {
+    var c = el("input", { type: "color", class: "color-pick", title: "اختيار اللون" });
+    c.value = obj.color || "#4f46e5";
+    c.addEventListener("input", function () { obj.color = c.value; save(); onLive(c.value); });
+    return c;
+  }
+  function applySecColor(card, bar, color) {
+    if (!color) return;
+    card.style.borderTop = "5px solid " + color;
+    bar.firstChild.style.background = color;
+  }
+  function applyTaskColor(li, color) {
+    if (!color) return;
+    li.style.borderInlineStart = "4px solid " + color;
+    li.style.background = "color-mix(in srgb, " + color + " 14%, transparent)";
+    li.style.paddingInlineStart = "8px";
+    li.style.borderRadius = "8px";
+  }
+
+  function render() {
+    renderToday();
+    renderReminders();
+    renderOverdue();
+    var grid = document.getElementById("grid");
+    grid.innerHTML = "";
+    var total = 0, done = 0;
+
+    if (!data.sections.length) {
+      grid.appendChild(el("div", { class: "empty", text: "لا توجد أقسام بعد. أضف أول قسم من الأعلى." }));
+    }
+
+    data.sections.forEach(function (sec) {
+      var sDone = sec.tasks.filter(function (t) { return t.done; }).length;
+      total += sec.tasks.length; done += sDone;
+      var pct = sec.tasks.length ? Math.round(sDone / sec.tasks.length * 100) : 0;
+
+      var head = el("div", { class: "sec-head" }, [
+        el("h2", { class: "sec-title", text: sec.name }),
+        el("div", null, [
+          colorInput(sec, function (c) { applySecColor(card, bar, c); }),
+          el("button", { class: "icon-btn", title: "تعديل الاسم", text: "✏️", onclick: function () {
+            openDialog({
+              title: "تعديل القسم",
+              fields: [{ label: "اسم القسم", value: sec.name }],
+              okText: "حفظ",
+              onOk: function (v) {
+                var n = v[0].trim();
+                if (n) { sec.name = n; save(); render(); }
+              }
+            });
+          } }),
+          el("button", { class: "icon-btn del", title: "حذف القسم", text: "🗑", onclick: function () {
+            openDialog({
+              title: "حذف القسم",
+              message: "حذف القسم \"" + sec.name + "\" وكل مهامه؟ لا يمكن التراجع عن ذلك.",
+              okText: "حذف",
+              danger: true,
+              onOk: function () {
+                data.sections = data.sections.filter(function (x) { return x.id !== sec.id; });
+                save(); render();
+              }
+            });
+          } })
+        ])
+      ]);
+
+      var bar = el("div", { class: "progress" }, [el("i", { style: "width:" + pct + "%" })]);
+      var count = el("div", { class: "count", text: sDone + " من " + sec.tasks.length + " مكتملة" });
+
+      var list = el("ul");
+      sec.tasks.forEach(function (t) {
+        var cb = el("input", { type: "checkbox", onchange: function () { t.done = cb.checked; save(); render(); } });
+        cb.checked = !!t.done;
+        var li = el("li", { class: "task" + (t.done ? " done" : "") }, [
+          cb,
+          el("div", { class: "name" }, [
+            el("div", { class: "nm", text: t.name }),
+            el("div", { class: "meta" }, [
+              el("button", { class: "sched-btn", type: "button", title: "يوم المهمة", text: schedLabel(t.days), onclick: function () {
+                pickDays(t.days, function (v) { t.days = v; t.schedFrom = v ? todayStr() : ""; t.clearedUntil = ""; save(); render(); });
+              } })
+            ])
+          ])
+        ]);
+        if (t.link) {
+          li.appendChild(el("a", { class: "open", href: t.link, target: "_blank", rel: "noopener noreferrer", text: linkKind(t.link) }));
+        } else {
+          li.appendChild(el("span", { class: "nolink", text: "بدون رابط" }));
+        }
+        li.appendChild(colorInput(t, function (c) { applyTaskColor(li, c); }));
+        li.appendChild(el("button", { class: "icon-btn", type: "button", title: overviewLabel(t), text: "📋", onclick: function () { openOverview(t); } }));
+        li.appendChild(el("button", { class: "icon-btn", type: "button", title: "سجل الإنجاز", text: "📖" + ((t.log || []).length ? " " + t.log.length : ""), onclick: function () { openLog(t); } }));
+        li.appendChild(el("button", { class: "icon-btn", title: "تعديل", text: "✏️", onclick: function () {
+          openDialog({
+            title: "تعديل المهمة",
+            fields: [
+              { label: "اسم المهمة", value: t.name },
+              { label: "الرابط (موقع أو مسار ملف/فولدر)", value: t.rawLink || t.link || "" }
+            ],
+            okText: "حفظ",
+            onOk: function (v) {
+              if (v[0].trim()) t.name = v[0].trim();
+              t.rawLink = v[1].trim();
+              t.link = normalizeLink(v[1]);
+              save(); render();
+            }
+          });
+        } }));
+        li.appendChild(el("button", { class: "icon-btn del", title: "حذف", text: "✕", onclick: function () {
+          sec.tasks = sec.tasks.filter(function (x) { return x.id !== t.id; });
+          save(); render();
+        } }));
+        applyTaskColor(li, t.color);
+        list.appendChild(li);
+      });
+
+      var pending = null;
+      var schedBtn = el("button", { class: "day-btn", type: "button", text: "📅 يوم المهمة", onclick: function () {
+        pickDays(pending, function (v) { pending = v; schedBtn.textContent = schedLabel(v); });
+      } });
+      var nameIn = el("input", { type: "text", placeholder: "اسم المهمة", required: "required" });
+      var linkIn = el("input", { type: "text", placeholder: "الرابط: موقع، أو مسار ملف/فولدر مثل C:\\Courses\\lesson1.mp4" });
+      var form = el("form", { class: "add-task", onsubmit: function (e) {
+        e.preventDefault();
+        var name = nameIn.value.trim();
+        if (!name) return;
+        sec.tasks.push({ id: uid(), name: name, rawLink: linkIn.value.trim(), link: normalizeLink(linkIn.value), done: false, days: pending, schedFrom: pending ? todayStr() : "" });
+        save(); render();
+      } }, [
+        nameIn, linkIn, schedBtn,
+        el("button", { class: "primary", type: "submit", text: "+ إضافة مهمة" })
+      ]);
+
+      var noteBtn = el("button", { class: "note-add", type: "button", text: "📝 إضافة ملاحظة", onclick: function () { openNote(sec, null); } });
+      var cardParts = [head, bar, count, list, form, noteBtn];
+      var notesBox = buildNotes(sec);
+      if (notesBox) cardParts.push(notesBox);
+      var card = el("div", { class: "section" }, cardParts);
+      applySecColor(card, bar, sec.color);
+      grid.appendChild(card);
+    });
+
+    document.getElementById("summary").textContent =
+      data.sections.length + " قسم · " + total + " مهمة · " + done + " مكتملة";
+  }
+
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function prettyDate(s) {
+    try {
+      return new Date(s + "T00:00:00").toLocaleDateString("ar-EG", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+    } catch (e) { return s; }
+  }
+
+  function openLog(task) {
+    var sec = task;
+    sec.log = sec.log || [];
+    var editingId = null;
+
+    var ov = document.createElement("div");
+    ov.className = "overlay";
+    ov.innerHTML =
+      '<div class="modal" role="dialog">' +
+        '<div class="modal-head"><h3></h3><button type="button" class="icon-btn" id="lgClose" title="إغلاق">✕</button></div>' +
+        '<form id="lgForm" class="log-form">' +
+          '<label>التاريخ<input type="date" id="lgDate" required></label>' +
+          '<label>الحلقة اللي سمعتها<input type="text" id="lgEp" required placeholder="اسم أو رقم الحلقة"></label>' +
+          '<div class="status">' +
+            '<label class="radio"><input type="radio" name="lgSt" value="done" checked> أنهيتها كلها</label>' +
+            '<label class="radio"><input type="radio" name="lgSt" value="stopped"> وقفت عند دقيقة</label>' +
+            '<input type="text" id="lgMin" placeholder="مثال: 25 أو 25:30" disabled>' +
+          '</div>' +
+          '<label>الملاحظات<textarea id="lgNotes" rows="3" placeholder="أي ملاحظات تحب تسجلها"></textarea></label>' +
+          '<div class="row"><button class="primary" type="submit" id="lgSubmit">+ إضافة للسجل</button>' +
+          '<button type="button" id="lgCancel" hidden>إلغاء التعديل</button></div>' +
+        '</form>' +
+        '<div id="lgList"></div>' +
+      '</div>';
+    document.body.appendChild(ov);
+    ov.querySelector("h3").textContent = "سجل الإنجاز: " + sec.name;
+
+    var fDate = ov.querySelector("#lgDate"), fEp = ov.querySelector("#lgEp"),
+        fMin = ov.querySelector("#lgMin"), fNotes = ov.querySelector("#lgNotes"),
+        fSubmit = ov.querySelector("#lgSubmit"), fCancel = ov.querySelector("#lgCancel"),
+        radios = ov.querySelectorAll('input[name="lgSt"]'), listBox = ov.querySelector("#lgList");
+
+    function status() { return ov.querySelector('input[name="lgSt"]:checked').value; }
+    function syncMin() {
+      var stopped = status() === "stopped";
+      fMin.disabled = !stopped;
+      fMin.required = stopped;
+      if (!stopped) fMin.value = "";
+    }
+    Array.prototype.forEach.call(radios, function (r) { r.addEventListener("change", syncMin); });
+
+    function resetForm() {
+      editingId = null;
+      fDate.value = todayStr();
+      fEp.value = ""; fMin.value = ""; fNotes.value = "";
+      ov.querySelector('input[name="lgSt"][value="done"]').checked = true;
+      syncMin();
+      fSubmit.textContent = "+ إضافة للسجل";
+      fCancel.hidden = true;
+    }
+
+    function renderList() {
+      listBox.innerHTML = "";
+      if (!sec.log.length) {
+        listBox.appendChild(el("div", { class: "empty", text: "لا توجد سجلات بعد." }));
+        return;
+      }
+      var sorted = sec.log.slice().sort(function (a, b) {
+        if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+        return (b.ts || 0) - (a.ts || 0);
+      });
+      sorted.forEach(function (en) {
+        var badge = en.status === "stopped"
+          ? el("span", { class: "badge stopped", text: "⏸ واقف عند الدقيقة " + en.minute })
+          : el("span", { class: "badge done", text: "✅ أنهيتها كلها" });
+        var card = el("div", { class: "log-entry" }, [
+          el("div", { class: "log-top" }, [
+            el("span", { class: "log-date", text: prettyDate(en.date) }),
+            el("div", null, [
+              el("button", { class: "icon-btn", type: "button", title: "تعديل", text: "✏️", onclick: function () {
+                editingId = en.id;
+                fDate.value = en.date; fEp.value = en.episode;
+                ov.querySelector('input[name="lgSt"][value="' + (en.status === "stopped" ? "stopped" : "done") + '"]').checked = true;
+                syncMin();
+                fMin.value = en.minute || "";
+                fNotes.value = en.notes || "";
+                fSubmit.textContent = "حفظ التعديل";
+                fCancel.hidden = false;
+                fEp.focus();
+              } }),
+              el("button", { class: "icon-btn del", type: "button", title: "حذف", text: "✕", onclick: function () {
+                openDialog({
+                  title: "حذف السجل",
+                  message: "حذف هذا السجل؟",
+                  okText: "حذف",
+                  danger: true,
+                  onOk: function () {
+                    sec.log = sec.log.filter(function (x) { return x.id !== en.id; });
+                    if (editingId === en.id) resetForm();
+                    save(); renderList();
+                  }
+                });
+              } })
+            ])
+          ]),
+          el("div", { class: "log-ep", text: en.episode }),
+          badge
+        ]);
+        if (en.notes) card.appendChild(el("div", { class: "log-notes", text: en.notes }));
+        listBox.appendChild(card);
+      });
+    }
+
+    ov.querySelector("#lgForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var entry = {
+        date: fDate.value || todayStr(),
+        episode: fEp.value.trim(),
+        status: status(),
+        minute: status() === "stopped" ? fMin.value.trim() : "",
+        notes: fNotes.value.trim()
+      };
+      if (!entry.episode) return;
+      if (editingId) {
+        sec.log.forEach(function (x) { if (x.id === editingId) { Object.assign(x, entry); } });
+      } else {
+        entry.id = uid(); entry.ts = Date.now();
+        sec.log.push(entry);
+      }
+      save(); resetForm(); renderList();
+    });
+
+    fCancel.addEventListener("click", resetForm);
+
+    function close() {
+      document.removeEventListener("keydown", onKey);
+      ov.remove();
+      render();
+    }
+    function onKey(e) { if (e.key === "Escape") close(); }
+    document.addEventListener("keydown", onKey);
+    ov.querySelector("#lgClose").addEventListener("click", close);
+    ov.addEventListener("mousedown", function (e) { if (e.target === ov) close(); });
+
+    resetForm();
+    renderList();
+    fEp.focus();
+  }
+
+  document.getElementById("sectionForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var inp = document.getElementById("sectionName");
+    var n = inp.value.trim();
+    if (!n) return;
+    data.sections.push({ id: uid(), name: n, tasks: [] });
+    inp.value = "";
+    save(); render();
+  });
+
+  document.getElementById("exportBtn").addEventListener("click", function () {
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "courses-dashboard-backup.json";
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+
+  var importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", function () { importFile.click(); });
+  importFile.addEventListener("change", function () {
+    var f = importFile.files[0];
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var d = JSON.parse(r.result);
+        if (!d || !Array.isArray(d.sections)) throw new Error();
+        openDialog({
+          title: "استيراد نسخة احتياطية",
+          message: "سيتم استبدال البيانات الحالية بالنسخة المستوردة. متابعة؟",
+          okText: "استبدال",
+          danger: true,
+          onOk: function () { data = d; migrate(); save(); render(); }
+        });
+      } catch (e) {
+        openDialog({ title: "خطأ", message: "الملف غير صالح.", okText: "حسنًا", hideCancel: true, onOk: function () {} });
+      }
+      importFile.value = "";
+    };
+    r.readAsText(f);
+  });
+
+  migrate();
+  save();
+  render();
+})();
+</script>
+</body>
+</html>
