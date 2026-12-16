@@ -147,6 +147,9 @@
   .overdue .today-head h2 { color: var(--danger); }
   .miss { font-size: 12px; color: var(--danger); }
   .mini { padding: 4px 10px; font-size: 13px; border-radius: 8px; flex-shrink: 0; }
+  #syncBtn[data-state="ok"] { color: var(--ok); border-color: var(--ok); }
+  #syncBtn[data-state="err"] { color: var(--danger); border-color: var(--danger); }
+  #syncBtn[data-state="busy"] { color: var(--muted); }
 </style>
 </head>
 <body>
@@ -157,6 +160,7 @@
       <div class="sub" id="summary"></div>
     </div>
     <div class="toolbar">
+      <button id="syncBtn" data-state="off">☁ ربط الشيت</button>
       <button id="exportBtn">⬇ تصدير نسخة احتياطية</button>
       <button id="importBtn">⬆ استيراد</button>
       <input type="file" id="importFile" accept="application/json" hidden>
@@ -188,8 +192,12 @@
     } catch (e) {}
     return { sections: [] };
   }
-  function save() {
+  function saveLocal() {
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+  }
+  function save() {
+    saveLocal();
+    schedulePush();
   }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
@@ -688,8 +696,11 @@
     if (!opts.hideCancel) {
       var cancel = document.createElement("button");
       cancel.type = "button";
-      cancel.textContent = "إلغاء";
-      cancel.addEventListener("click", close);
+      cancel.textContent = opts.cancelText || "إلغاء";
+      cancel.addEventListener("click", function () {
+        close();
+        if (opts.onCancel) opts.onCancel();
+      });
       row.appendChild(cancel);
     }
     form.appendChild(row);
@@ -1176,9 +1187,215 @@
     r.readAsText(f);
   });
 
+  // ===== المزامنة مع Google Sheets =====
+  var SYNC_KEY = "courses-dashboard-sync-v1";
+  var sync = loadSyncCfg();
+  var pushTimer = null, retryTimer = null, pushing = false, pendingPush = false, syncReady = false, seq = 0;
+
+  function loadSyncCfg() {
+    try {
+      var c = JSON.parse(localStorage.getItem(SYNC_KEY));
+      if (c && c.url && c.key) return c;
+    } catch (e) {}
+    return null;
+  }
+  function saveSyncCfg() {
+    try {
+      if (sync) localStorage.setItem(SYNC_KEY, JSON.stringify(sync));
+      else localStorage.removeItem(SYNC_KEY);
+    } catch (e) {}
+  }
+  function setStatus(state, text) {
+    var b = document.getElementById("syncBtn");
+    b.dataset.state = state;
+    b.textContent = text;
+  }
+  function api(payload) {
+    return fetch(sync.url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(Object.assign({ key: sync.key }, payload))
+    }).then(function (r) { return r.json(); });
+  }
+  function retrySoon() {
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(function () {
+      if (!sync) return;
+      if (syncReady) push(); else startSync();
+    }, 15000);
+  }
+
+  function schedulePush() {
+    if (!sync) return;
+    seq++;
+    if (!sync.dirty) { sync.dirty = true; saveSyncCfg(); }
+    if (!syncReady) return;
+    setStatus("busy", "⏳ جاري الحفظ…");
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(function () { push(); }, 900);
+  }
+
+  function push(force) {
+    if (!sync) return;
+    if (pushing) { pendingPush = true; return; }
+    pushing = true;
+    var mySeq = seq;
+    api({ action: "save", baseRev: sync.rev || 0, force: !!force, data: JSON.stringify(data) })
+      .then(function (r) {
+        pushing = false;
+        if (r.ok) {
+          sync.rev = r.rev;
+          if (pendingPush) { pendingPush = false; saveSyncCfg(); push(); return; }
+          if (mySeq === seq) { sync.dirty = false; setStatus("ok", "☁ متزامن"); }
+          saveSyncCfg();
+        } else if (r.error === "conflict") {
+          onConflict(r.rev);
+        } else if (r.error === "bad_key") {
+          setStatus("err", "⚠ المفتاح غير صحيح");
+        } else {
+          setStatus("err", "⚠ فشل الحفظ");
+          retrySoon();
+        }
+      })
+      .catch(function () {
+        pushing = false;
+        setStatus("err", "⚠ غير متصل");
+        retrySoon();
+      });
+  }
+
+  function adopt(remote, rev) {
+    data = remote;
+    migrate();
+    saveLocal();
+    sync.rev = rev;
+    sync.dirty = false;
+    saveSyncCfg();
+    syncReady = true;
+    setStatus("ok", "☁ متزامن");
+    render();
+  }
+
+  function loadRemote() {
+    setStatus("busy", "⏳ جاري التحميل…");
+    api({ action: "load" }).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      adopt(JSON.parse(r.data), r.rev);
+    }).catch(function () { setStatus("err", "⚠ فشل التحميل"); });
+  }
+
+  function onConflict(serverRev) {
+    syncReady = false;
+    setStatus("err", "⚠ تعارض في البيانات");
+    openDialog({
+      title: "تعارض في البيانات",
+      message: "الشيت اتعدّل من جهاز تاني. تحمّل النسخة اللي في الشيت (وتتجاهل تعديلاتك هنا)، ولا تحتفظ بنسختك هنا وتكتبها فوق الشيت؟",
+      okText: "تحميل من الشيت",
+      cancelText: "الاحتفاظ بنسختي",
+      onOk: loadRemote,
+      onCancel: function () { sync.rev = serverRev; saveSyncCfg(); syncReady = true; push(true); }
+    });
+  }
+
+  function startSync() {
+    if (!sync) { setStatus("off", "☁ ربط الشيت"); return; }
+    syncReady = false;
+    setStatus("busy", "⏳ جاري المزامنة…");
+    api({ action: "load" }).then(function (r) {
+      if (!r.ok) {
+        setStatus("err", r.error === "bad_key" ? "⚠ المفتاح غير صحيح" : "⚠ خطأ في الشيت");
+        return;
+      }
+      var remote = null;
+      if (r.data) { try { remote = JSON.parse(r.data); } catch (e) {} }
+      var firstConnect = sync.rev == null;
+      var remoteEmpty = !remote || !Array.isArray(remote.sections) ||
+        (remote.sections.length === 0 && firstConnect);
+
+      if (remoteEmpty) {
+        sync.rev = r.rev; saveSyncCfg();
+        syncReady = true;
+        push(true);
+        return;
+      }
+      if (sync.rev === r.rev) {
+        syncReady = true;
+        if (sync.dirty) push(); else setStatus("ok", "☁ متزامن");
+        return;
+      }
+      if (data.sections.length === 0 || (!firstConnect && !sync.dirty)) {
+        adopt(remote, r.rev);
+        return;
+      }
+      setStatus("err", "⚠ اختر النسخة");
+      openDialog({
+        title: "اختيار النسخة",
+        message: "فيه بيانات في الشيت وبيانات في المتصفح ده. تحمّل اللي في الشيت (وتستبدل اللي هنا)، ولا ترفع اللي هنا وتكتبها فوق الشيت؟",
+        okText: "تحميل من الشيت",
+        cancelText: "رفع نسختي",
+        onOk: function () { adopt(remote, r.rev); },
+        onCancel: function () { sync.rev = r.rev; saveSyncCfg(); syncReady = true; push(true); }
+      });
+    }).catch(function () {
+      setStatus("err", "⚠ غير متصل");
+      retrySoon();
+    });
+  }
+
+  document.getElementById("syncBtn").addEventListener("click", function () {
+    if (!sync) {
+      openDialog({
+        title: "ربط Google Sheets",
+        fields: [
+          { label: "رابط الـ Web App (ينتهي بـ /exec)", value: "" },
+          { label: "الكلمة السرية", value: "" }
+        ],
+        okText: "ربط",
+        onOk: function (v) {
+          var url = v[0].trim(), key = v[1].trim();
+          if (!/^https:\/\/script\.google\.com\//.test(url) || !key) {
+            openDialog({ title: "بيانات ناقصة", message: "الصق رابط الـ Web App كامل (يبدأ بـ https://script.google.com) واكتب الكلمة السرية.", okText: "حسنًا", hideCancel: true, onOk: function () {} });
+            return;
+          }
+          sync = { url: url, key: key, rev: null, dirty: false };
+          saveSyncCfg();
+          startSync();
+        }
+      });
+      return;
+    }
+    openDialog({
+      title: "الربط مع Google Sheets",
+      message: "الداشبورد مربوط بالشيت وكل تعديل بيتحفظ فيه تلقائيًا.",
+      okText: "مزامنة الآن",
+      cancelText: "فصل الربط",
+      onOk: startSync,
+      onCancel: function () {
+        openDialog({
+          title: "فصل الربط",
+          message: "فصل الربط عن الشيت؟ بياناتك هتفضل في المتصفح وفي الشيت.",
+          okText: "فصل",
+          danger: true,
+          onOk: function () { sync = null; syncReady = false; saveSyncCfg(); setStatus("off", "☁ ربط الشيت"); }
+        });
+      }
+    });
+  });
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden || !sync || !syncReady || pushing || sync.dirty || document.querySelector(".overlay")) return;
+    api({ action: "load" }).then(function (r) {
+      if (r.ok && r.data && r.rev !== sync.rev && !sync.dirty && !document.querySelector(".overlay")) {
+        try { adopt(JSON.parse(r.data), r.rev); } catch (e) {}
+      }
+    }).catch(function () {});
+  });
+  window.addEventListener("online", function () { if (sync) { if (syncReady) push(); else startSync(); } });
+
   migrate();
-  save();
+  saveLocal();
   render();
+  if (sync) startSync();
 })();
 </script>
 </body>
