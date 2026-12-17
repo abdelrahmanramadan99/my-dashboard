@@ -23,7 +23,36 @@
     font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
     line-height: 1.6;
   }
-  .wrap { max-width: 1100px; margin: 0 auto; padding: 24px 16px 60px; }
+  .wrap { max-width: 1440px; margin: 0 auto; padding: 24px 16px 60px; }
+  .layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 20px; align-items: start; }
+  .main { min-width: 0; }
+  .nav { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 12px; box-shadow: var(--shadow); }
+  .nav-toggle { display: none; width: 100%; }
+  .nav input[type=text] { margin-bottom: 10px; }
+  .nav-quick { display: grid; gap: 2px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .nav-title { font-size: 12px; color: var(--muted); margin: 4px 4px 6px; }
+  .nav-link { display: flex; align-items: center; gap: 8px; width: 100%; text-align: start; border: none; background: transparent; padding: 6px 8px; border-radius: 8px; font-size: 14px; color: var(--text); cursor: pointer; }
+  .nav-link:hover { background: var(--accent-soft); color: var(--accent); border: none; }
+  .nav-link span.txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav-row { display: flex; align-items: center; gap: 2px; }
+  .nav-chev { border: none; background: transparent; padding: 4px 6px; color: var(--muted); font-size: 13px; cursor: pointer; flex-shrink: 0; }
+  .nav-chev:hover { color: var(--accent); border: none; }
+  .nav-sec-name { font-weight: 700; }
+  .nav-count { font-size: 12px; color: var(--muted); background: var(--accent-soft); border-radius: 99px; padding: 0 8px; flex-shrink: 0; }
+  .nav-kids { margin-inline-start: 22px; border-inline-start: 2px solid var(--border); padding-inline-start: 6px; margin-bottom: 6px; }
+  .nav-task { font-size: 13px; padding: 4px 6px; }
+  .nav-task.done span.txt { text-decoration: line-through; color: var(--muted); }
+  .nav-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+  .flash { animation: flash 1.8s ease-out; }
+  @keyframes flash { 0% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 3px transparent; } }
+  [id^="sec-"], [id^="task-"], [id^="notes-"], .today, .add-section { scroll-margin-top: 12px; }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .nav { position: static; max-height: none; }
+    .nav-toggle { display: block; }
+    .nav.collapsed .nav-body { display: none; }
+    .nav-toggle + .nav-body { margin-top: 10px; }
+  }
   header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 20px; }
   h1 { margin: 0; font-size: 26px; }
   .sub { color: var(--muted); font-size: 14px; }
@@ -56,9 +85,11 @@
   .progress > i { display: block; height: 100%; background: var(--ok); width: 0; transition: width .3s; }
   .count { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
   ul { list-style: none; margin: 0; padding: 0; }
-  .task { display: flex; align-items: center; gap: 8px; padding: 8px 4px; border-top: 1px solid var(--border); }
+  .task { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 8px; padding: 10px 4px; border-top: 1px solid var(--border); }
+  .task > input[type=checkbox] { margin-top: 3px; }
+  .acts { flex: 0 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding-inline-start: 26px; }
   .task input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--ok); flex-shrink: 0; cursor: pointer; }
-  .task .name { flex: 1; word-break: break-word; }
+  .task .name { flex: 1 1 0; min-width: 0; word-break: break-word; }
   .task.done .name .nm { text-decoration: line-through; color: var(--muted); }
   .open {
     text-decoration: none; font-size: 13px; padding: 4px 10px; border-radius: 8px;
@@ -167,6 +198,23 @@
     </div>
   </header>
 
+  <div class="layout">
+  <aside id="nav" class="nav collapsed">
+    <button type="button" id="navToggle" class="nav-toggle">☰ القائمة وسهولة الوصول</button>
+    <div class="nav-body">
+      <input type="text" id="navSearch" placeholder="🔍 ابحث عن قسم أو مهمة…" autocomplete="off">
+      <div class="nav-quick">
+        <button type="button" class="nav-link" data-go="today"><span class="txt">🗓 مهامك اليوم</span></button>
+        <button type="button" class="nav-link" data-go="reminders"><span class="txt">🔔 تذكيرات اليوم</span></button>
+        <button type="button" class="nav-link" data-go="overdueTasks"><span class="txt">⏰ المهام المتأخرة</span></button>
+        <button type="button" class="nav-link" data-go="overdueRem"><span class="txt">⚠️ التذكيرات المتأخرة</span></button>
+        <button type="button" class="nav-link" data-go="sectionForm"><span class="txt">➕ إضافة قسم</span></button>
+      </div>
+      <div class="nav-title">الأقسام والمهام</div>
+      <div id="navTree"></div>
+    </div>
+  </aside>
+  <main class="main">
   <div id="today" class="today"></div>
   <div id="reminders" class="today"></div>
   <div id="overdueTasks" class="today overdue"></div>
@@ -178,6 +226,8 @@
   </form>
 
   <div class="grid" id="grid"></div>
+  </main>
+  </div>
 </div>
 
 <script>
@@ -339,7 +389,10 @@
   }
   function migrate() {
     data.sections.forEach(function (sec) {
-      (sec.tasks || []).forEach(function (t) {
+      if (!sec.id) sec.id = uid();
+      if (!Array.isArray(sec.tasks)) sec.tasks = [];
+      sec.tasks.forEach(function (t) {
+        if (!t.id) t.id = uid();
         if (hasSched(t) && !t.schedFrom) t.schedFrom = todayStr();
       });
     });
@@ -471,7 +524,7 @@
     });
     if (!notes.length) return null;
 
-    var det = el("details", { class: "notes-box" });
+    var det = el("details", { class: "notes-box", id: "notes-" + sec.id });
     det.open = sec.notesOpen !== false;
     det.addEventListener("toggle", function () {
       if (sec.notesOpen !== det.open) { sec.notesOpen = det.open; save(); }
@@ -921,7 +974,7 @@
       sec.tasks.forEach(function (t) {
         var cb = el("input", { type: "checkbox", onchange: function () { t.done = cb.checked; save(); render(); } });
         cb.checked = !!t.done;
-        var li = el("li", { class: "task" + (t.done ? " done" : "") }, [
+        var li = el("li", { class: "task" + (t.done ? " done" : ""), id: "task-" + t.id }, [
           cb,
           el("div", { class: "name" }, [
             el("div", { class: "nm", text: t.name }),
@@ -932,15 +985,17 @@
             ])
           ])
         ]);
+        var acts = el("div", { class: "acts" });
+        li.appendChild(acts);
         if (t.link) {
-          li.appendChild(el("a", { class: "open", href: t.link, target: "_blank", rel: "noopener noreferrer", text: linkKind(t.link) }));
+          acts.appendChild(el("a", { class: "open", href: t.link, target: "_blank", rel: "noopener noreferrer", text: linkKind(t.link) }));
         } else {
-          li.appendChild(el("span", { class: "nolink", text: "بدون رابط" }));
+          acts.appendChild(el("span", { class: "nolink", text: "بدون رابط" }));
         }
-        li.appendChild(colorInput(t, function (c) { applyTaskColor(li, c); }));
-        li.appendChild(el("button", { class: "icon-btn", type: "button", title: overviewLabel(t), text: "📋", onclick: function () { openOverview(t); } }));
-        li.appendChild(el("button", { class: "icon-btn", type: "button", title: "سجل الإنجاز", text: "📖" + ((t.log || []).length ? " " + t.log.length : ""), onclick: function () { openLog(t); } }));
-        li.appendChild(el("button", { class: "icon-btn", title: "تعديل", text: "✏️", onclick: function () {
+        acts.appendChild(colorInput(t, function (c) { applyTaskColor(li, c); }));
+        acts.appendChild(el("button", { class: "icon-btn", type: "button", title: overviewLabel(t), text: "📋", onclick: function () { openOverview(t); } }));
+        acts.appendChild(el("button", { class: "icon-btn", type: "button", title: "سجل الإنجاز", text: "📖" + ((t.log || []).length ? " " + t.log.length : ""), onclick: function () { openLog(t); } }));
+        acts.appendChild(el("button", { class: "icon-btn", title: "تعديل", text: "✏️", onclick: function () {
           openDialog({
             title: "تعديل المهمة",
             fields: [
@@ -956,7 +1011,7 @@
             }
           });
         } }));
-        li.appendChild(el("button", { class: "icon-btn del", title: "حذف", text: "✕", onclick: function () {
+        acts.appendChild(el("button", { class: "icon-btn del", title: "حذف", text: "✕", onclick: function () {
           sec.tasks = sec.tasks.filter(function (x) { return x.id !== t.id; });
           save(); render();
         } }));
@@ -985,13 +1040,14 @@
       var cardParts = [head, bar, count, list, form, noteBtn];
       var notesBox = buildNotes(sec);
       if (notesBox) cardParts.push(notesBox);
-      var card = el("div", { class: "section" }, cardParts);
+      var card = el("div", { class: "section", id: "sec-" + sec.id }, cardParts);
       applySecColor(card, bar, sec.color);
       grid.appendChild(card);
     });
 
     document.getElementById("summary").textContent =
       data.sections.length + " قسم · " + total + " مهمة · " + done + " مكتملة";
+    renderNav();
   }
 
   function todayStr() {
@@ -1185,6 +1241,98 @@
       importFile.value = "";
     };
     r.readAsText(f);
+  });
+
+  // ===== القائمة الجانبية (سهولة الوصول) =====
+  var NAV_KEY = "courses-dashboard-nav-v1";
+  var navState = loadNav();
+  function loadNav() {
+    try {
+      var s = JSON.parse(localStorage.getItem(NAV_KEY));
+      if (s && typeof s.open === "object" && s.open) return s;
+    } catch (e) {}
+    return { open: {} };
+  }
+  function saveNav() { try { localStorage.setItem(NAV_KEY, JSON.stringify(navState)); } catch (e) {} }
+
+  function isNarrow() {
+    return !!(window.matchMedia && window.matchMedia("(max-width: 900px)").matches);
+  }
+  function goTo(id) {
+    var node = document.getElementById(id);
+    if (!node) return;
+    if (node.tagName === "DETAILS") node.open = true;
+    var center = id.indexOf("task-") === 0 || id.indexOf("sec-") === 0;
+    if (node.scrollIntoView) node.scrollIntoView({ behavior: "smooth", block: center ? "center" : "start" });
+    node.classList.remove("flash");
+    void node.offsetWidth;
+    node.classList.add("flash");
+    setTimeout(function () { node.classList.remove("flash"); }, 1800);
+    if (isNarrow()) document.getElementById("nav").classList.add("collapsed");
+  }
+
+  function renderNav() {
+    var tree = document.getElementById("navTree");
+    if (!tree) return;
+    var q = (document.getElementById("navSearch").value || "").trim().toLowerCase();
+    tree.innerHTML = "";
+    var shown = 0;
+
+    data.sections.forEach(function (sec) {
+      var secMatch = !q || String(sec.name).toLowerCase().indexOf(q) > -1;
+      var tasks = sec.tasks.filter(function (t) {
+        return !q || secMatch || String(t.name).toLowerCase().indexOf(q) > -1;
+      });
+      if (q && !secMatch && !tasks.length) return;
+      shown++;
+      var open = q ? true : !!navState.open[sec.id];
+
+      var dot = el("span", { class: "nav-dot" });
+      if (sec.color) dot.style.background = sec.color;
+      var row = el("div", { class: "nav-row" }, [
+        el("button", { class: "nav-chev", type: "button", title: open ? "طيّ" : "فتح", text: open ? "▾" : "◂", onclick: function () {
+          navState.open[sec.id] = !open;
+          saveNav();
+          renderNav();
+        } }),
+        el("button", { class: "nav-link nav-sec-name", type: "button", title: sec.name, onclick: function () { goTo("sec-" + sec.id); } }, [
+          dot,
+          el("span", { class: "txt", text: sec.name })
+        ]),
+        el("span", { class: "nav-count", text: String(sec.tasks.length) })
+      ]);
+      tree.appendChild(row);
+
+      if (open) {
+        var kids = el("div", { class: "nav-kids" });
+        tasks.forEach(function (t) {
+          var d = el("span", { class: "nav-dot" });
+          if (t.color) d.style.background = t.color;
+          kids.appendChild(el("button", { class: "nav-link nav-task" + (t.done ? " done" : ""), type: "button", title: t.name, onclick: function () { goTo("task-" + t.id); } }, [
+            d,
+            el("span", { class: "txt", text: t.name })
+          ]));
+        });
+        var nn = (sec.notes || []).length;
+        if (nn && !q) {
+          kids.appendChild(el("button", { class: "nav-link nav-task", type: "button", onclick: function () { goTo("notes-" + sec.id); } }, [
+            el("span", { class: "txt", text: "📝 الملاحظات (" + nn + ")" })
+          ]));
+        }
+        if (!tasks.length && !nn) kids.appendChild(el("div", { class: "hint", text: "لا توجد مهام." }));
+        tree.appendChild(kids);
+      }
+    });
+
+    if (!shown) tree.appendChild(el("div", { class: "hint", text: q ? "لا توجد نتائج." : "لا توجد أقسام بعد." }));
+  }
+
+  document.getElementById("navSearch").addEventListener("input", renderNav);
+  document.getElementById("navToggle").addEventListener("click", function () {
+    document.getElementById("nav").classList.toggle("collapsed");
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-go]"), function (b) {
+    b.addEventListener("click", function () { goTo(b.getAttribute("data-go")); });
   });
 
   // ===== المزامنة مع Google Sheets =====
