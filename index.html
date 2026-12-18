@@ -75,7 +75,12 @@
   .add-section { display: flex; gap: 8px; margin-bottom: 22px; background: var(--card); padding: 14px; border-radius: 14px; border: 1px solid var(--border); box-shadow: var(--shadow); }
   .add-section input { flex: 1; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; align-items: start; }
-  .section { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; box-shadow: var(--shadow); }
+  .section { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px 16px 6px; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+  .sec-body { min-width: 0; }
+  .section.sized .sec-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-inline-end: 6px; scrollbar-width: thin; }
+  .size-grip { flex: 0 0 auto; height: 16px; margin-top: 4px; cursor: ns-resize; touch-action: none; display: flex; align-items: center; justify-content: center; }
+  .size-grip::before { content: ""; width: 48px; height: 4px; border-radius: 99px; background: var(--border); transition: background .15s; }
+  .size-grip:hover::before { background: var(--accent); }
   .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
   .sec-title { font-size: 18px; font-weight: 700; margin: 0; word-break: break-word; }
   .icon-btn { border: none; background: transparent; padding: 4px 7px; border-radius: 8px; color: var(--muted); font-size: 15px; }
@@ -1056,7 +1061,14 @@
       var cardParts = [head, bar, count, list, form, noteBtn];
       var notesBox = buildNotes(sec);
       if (notesBox) cardParts.push(notesBox);
-      var card = el("div", { class: "section", id: "sec-" + sec.id }, cardParts);
+      var secBody = el("div", { class: "sec-body" }, cardParts);
+      var grip = el("div", { class: "size-grip", title: "اسحب لتغيير حجم القسم (دبل كليك لإرجاعه تلقائي)" });
+      var card = el("div", { class: "section", id: "sec-" + sec.id }, [secBody, grip]);
+      if (sec.height) {
+        card.style.height = sec.height + "px";
+        card.classList.add("sized");
+      }
+      wireResize(card, grip, sec);
       wireSection(card, secHandle, sec);
       applySecColor(card, bar, sec.color);
       grid.appendChild(card);
@@ -1316,6 +1328,38 @@
       targetSec.tasks.splice(tIdx, 0, task);
     }
     save(); render();
+  }
+
+  function wireResize(card, grip, sec) {
+    var startY = 0, startH = 0, active = false;
+    grip.addEventListener("pointerdown", function (e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      active = true;
+      startY = e.clientY;
+      startH = card.getBoundingClientRect().height;
+      try { grip.setPointerCapture(e.pointerId); } catch (x) {}
+      e.preventDefault();
+    });
+    grip.addEventListener("pointermove", function (e) {
+      if (!active) return;
+      var h = Math.max(140, Math.min(2000, Math.round(startH + (e.clientY - startY))));
+      card.style.height = h + "px";
+      card.classList.add("sized");
+    });
+    function finish() {
+      if (!active) return;
+      active = false;
+      var h = Math.round(card.getBoundingClientRect().height);
+      if (card.classList.contains("sized") && h !== sec.height) { sec.height = h; save(); }
+    }
+    grip.addEventListener("pointerup", finish);
+    grip.addEventListener("pointercancel", finish);
+    grip.addEventListener("dblclick", function () {
+      active = false;
+      card.style.height = "";
+      card.classList.remove("sized");
+      if (sec.height) { delete sec.height; save(); }
+    });
   }
 
   function wireSection(card, handle, sec) {
